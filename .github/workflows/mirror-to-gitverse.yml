@@ -1,0 +1,17 @@
+name: Mirror to GitVerse
+
+on:
+  schedule:
+    - cron: "0 * * * *"  # каждый час
+  workflow_dispatch:    # кнопка ручного запуска в Actions
+
+jobs:
+  mirror:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Clone mirror from GitHub
+        run: |
+          git clone --mirror https://github.com/xxxyyy-97/docs-gen.git docs-gen.git
+          cd docs-gen.git
+          git remote set-url origin "\${{ secrets.GITVERSE_REPO_URL }}"
+          git push --mirror
