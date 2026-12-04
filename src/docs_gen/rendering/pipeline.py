@@ -31,7 +31,7 @@ def generate_readme(cfg: ProjectConfig, rc: ReadmeConfig) -> str:
         alert_body = rc.warning.strip()
         # Добавляем инструкцию по регенерации
         instruction = (
-            f"\n> Чтобы обновить документацию, измените исходные файлы или `docs.yml`, "
+            f"\n> Чтобы обновить документацию, ознакомьтесь с  [docs-gen](https://github.com/xxxyyy-97/docs-gen), измените исходные файлы или `docs.yml`, "
             f"затем запустите:\n>\n> ```bash\n> uv run docs-gen --config {cfg.docs}/docs.yml\n> ```"
         )
         full_warning = alert_body + instruction
