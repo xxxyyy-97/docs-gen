@@ -16,7 +16,7 @@ class ReadmeConfig(BaseModel):
     intro: str | None = None
     
     # Предупреждение о том, что файлы генерируются автоматически
-    warning: str | None = "Этот каталог генерируется автоматически утилитой llm-docs-gen."
+    warning: str | None = "Этот каталог генерируется автоматически утилитой docs-gen."
     
     # Колонки для таблицы оглавления. 
     # Доступные значения: 'file', 'description', 'order'

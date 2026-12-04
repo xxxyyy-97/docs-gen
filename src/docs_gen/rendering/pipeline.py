@@ -32,7 +32,7 @@ def generate_readme(cfg: ProjectConfig, rc: ReadmeConfig) -> str:
         # Добавляем инструкцию по регенерации
         instruction = (
             f"\n> Чтобы обновить документацию, измените исходные файлы или `docs.yml`, "
-            f"затем запустите:\n>\n> ```bash\n> uv run llm-docs-gen --config {cfg.docs}/docs.yml\n> ```"
+            f"затем запустите:\n>\n> ```bash\n> uv run docs-gen --config {cfg.docs}/docs.yml\n> ```"
         )
         full_warning = alert_body + instruction
         lines.append(render_alert("CAUTION", full_warning))

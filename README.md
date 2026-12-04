@@ -1,5 +1,5 @@
-# llm-docs-gen
-Генератор markdown-документации для LLM из декларативного `docs.yml`.
+# docs-gen
+Генератор markdown-документации из декларативного `docs.yml`.
 
 Поддерживает выполнение shell-команд, генерацию таблиц, вставку статического текста и алертов (GitHub-style).
 Автоматически определяет язык подсветки кода по расширению файла. 
@@ -8,10 +8,10 @@
 ## Установка (если в проекте есть uv)
 ```bash
 # Из GitHub
-uv add git+https://github.com/xxxyyy-97/llm-docs-gen
+uv add git+https://github.com/xxxyyy-97/docs-gen
 
 # Для разработки (editable, локально)
-uv add --editable ~/projects/llm-docs-gen
+uv add --editable ~/projects/docs-gen
 ```
 
 ## Быстрый старт
@@ -27,7 +27,7 @@ project:
   readme:
     title: Документация проекта my-app
     intro: |
-      Этот набор файлов предоставляет технический контекст системы для анализа LLM.
+      Этот набор файлов предоставляет технический контекст системы для анализа.
     warning: Все файлы генерируются автоматически. Не редактируйте их вручную!
     columns: [file, description]
 
@@ -77,14 +77,14 @@ project:
 
 2. Запустите генератор:
 ```bash
-cd ~/projects/llm-docs-gen
+cd ~/projects/docs-gen
 # генерация документации в текущем проекте
-uv run llm-docs-gen --config docs/docs.yml
+uv run docs-gen --config docs/docs.yml
 
 # генерация документации в другом проекте
-uv run llm-docs-gen --config ~/projects/pg-cdc/docs/docs.yml
+uv run docs-gen --config ~/projects/pg-cdc/docs/docs.yml
 ```
-Результат — файлы `docs/PROJECT_TREE.md`, `docs/CONFIGURATION.md` и `docs/README.md` (оглавление), готовые к скармливанию LLM.
+Результат — файлы `docs/PROJECT_TREE.md`, `docs/CONFIGURATION.md` и `docs/README.md` (оглавление).
 
 ## Формат `docs.yml`
 ### Корневые поля
@@ -268,7 +268,7 @@ args:                           # Список флагов и значений
 
 ## CLI
 ```bash
-llm-docs-gen [--config PATH] [--verbose]
+docs-gen [--config PATH] [--verbose]
 ```
 |Флаг       |Короткий   |Описание   |
 |-----------|-----------|-----------|
@@ -284,8 +284,8 @@ llm-docs-gen [--config PATH] [--verbose]
 ### Использование как Python-модуля
 ```python
 from pathlib import Path
-from llm_docs_gen.config import DocsConfig, ProjectConfig
-from llm_docs_gen.renderer import generate_all
+from docs_gen.models import DocsConfig, ProjectConfig
+from docs_gen.rendering import generate_all
 
 cfg = DocsConfig.load(Path("docs/docs.yml"))
 if cfg.project is None:

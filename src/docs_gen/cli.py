@@ -1,4 +1,4 @@
-"""CLI: llm-docs-gen --config docs.yml"""
+"""CLI: docs-gen --config docs.yml"""
 from __future__ import annotations
 import logging
 import sys
@@ -19,14 +19,15 @@ def main(
     config: Path = typer.Option("docs.yml", "--config", "-c", help="Путь к docs.yml"),
     verbose: bool = typer.Option(False, "--verbose", "-v", help="Подробный вывод команд"),
 ):
+    """Генерация markdown-документации из docs.yml."""
     # 1. Получаем логгер нашего пакета
-    logger = logging.getLogger("llm_docs_gen")
+    logger = logging.getLogger("docs_gen")
     
     # 2. Устанавливаем уровень глобально для этого пакета
     if verbose:
         logger.setLevel(logging.DEBUG)
     else:
-        logger.setLevel(logging.WARNING) # Или INFO, если хотите видеть ошибки
+        logger.setLevel(logging.INFO) # Или INFO, если хотите видеть ошибки
         
     # 3. Настраиваем форматирование ТОЛЬКО если еще нет обработчиков
     # (чтобы не дублировать логи при повторных вызовах или тестах)
@@ -38,7 +39,7 @@ def main(
         
     # Отключаем propagate, чтобы сообщения не дублировались в root logger
     logger.propagate = False
-    """Генерация markdown-документации из docs.yml."""
+    
     cfg = DocsConfig.load(config)
     if cfg.project is None:
         raise ValueError("В docs.yml отсутствует секция 'project'")

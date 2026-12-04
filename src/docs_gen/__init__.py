@@ -1,4 +1,4 @@
-"""llm-docs-gen: публичный API пакета."""
+"""docs-gen: публичный API пакета."""
 from .models import CmdArg, ContentItem, DocItem, DocsConfig, ProjectConfig
 from .rendering import generate_all, render_item
 

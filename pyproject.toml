@@ -1,7 +1,7 @@
 [project]
-name = "llm-docs-gen"
+name = "docs-gen"
 version = "0.1.0"
-description = "Генератор markdown-документации для LLM из декларативного docs.yml"
+description = "Генератор markdown-документации из декларативного docs.yml"
 readme = "README.md"
 license = "MIT"
 license-files = ["LICENSE"]
@@ -17,11 +17,11 @@ dependencies = [
 ]
 
 [project.scripts]
-llm-docs-gen = "llm_docs_gen.cli:app"
+docs-gen = "docs_gen.cli:app"
 
 [project.urls]
-Homepage = "https://github.com/xxxyyy-97/llm-docs-gen"
-Repository = "https://github.com/xxxyyy-97/llm-docs-gen"
+Homepage = "https://github.com/xxxyyy-97/docs-gen"
+Repository = "https://github.com/xxxyyy-97/docs-gen"
 
 [build-system]
 requires = ["uv_build>=0.12.24,<0.13.0"]
