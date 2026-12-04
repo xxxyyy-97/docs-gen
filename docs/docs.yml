@@ -1,0 +1,244 @@
+version: "1.0"
+project:
+  title: docs-gen
+  path: ~/projects/docs-gen
+  docs: docs
+
+  readme:
+    title: Документация docs-gen
+    intro: |
+      Генератор markdown-документации из декларативного `docs.yml`.
+      Этот каталог создан самим генератором — инструмент документирует себя (dogfooding).
+      Пользовательская документация по формату `docs.yml` — в корневом [README.md](../README.md).
+    columns: [file, description]
+
+  items:
+    # ═══════════════════════════════════════════
+    # 10. Архитектура
+    # ═══════════════════════════════════════════
+    - item: architecture
+      render: 10
+      file: ARCHITECTURE.md
+      description: |
+        Слоистая архитектура пакета: cli → models / rendering → execution.
+        Зависимости направлены строго вниз, циклических связей нет.
+      content:
+        - type: text
+          body: |
+            ```text
+            cli.py                 точка входа Typer, настройка логгера docs_gen
+              |
+              +--> models/         домен данных (Pydantic): парсинг docs.yml
+              |                      ^ используется
+              +--> rendering/      домен генерации Markdown
+                                     | вызывает
+                                   execution.py   изоляция subprocess
+            ```
+
+            Принцип разделения: `models/` не знает, *как* рисовать таблицу;
+            `rendering/` не знает, *откуда* берутся данные — они общаются через
+            контракты Pydantic-моделей. `execution.py` ничего не знает о Markdown.
+
+        - type: table
+          title: Карта модулей
+          headers: ["Модуль", "Ответственность", "Ключевые символы"]
+          rows:
+            - ["`cli.py`", "CLI (Typer), логгер `docs_gen`, вывод результата через rich", "`app`, `main()`"]
+            - ["`models/base.py`", "Аргумент команды: flag / value / строка", "`CmdArg.parse()`"]
+            - ["`models/content.py`", "Блок контента + валидация по типу", "`ContentItem`, `resolved_args`"]
+            - ["`models/project.py`", "Конфиг проекта, документа и оглавления", "`DocsConfig.load()`, `ProjectConfig`, `DocItem`, `ReadmeConfig`"]
+            - ["`rendering/blocks.py`", "Чистые генераторы фрагментов MD (без I/O)", "`render_markdown_table()`, `render_alert()`"]
+            - ["`rendering/language.py`", "Автоопределение языка по расширению файла", "`detect_lang()`, `_EXT_LANG`"]
+            - ["`rendering/pipeline.py`", "Оркестрация: файлы документов + README", "`render_item()`, `generate_all()`, `generate_readme()`"]
+            - ["`execution.py`", "subprocess, glob, раскрытие ~, нормализация вывода", "`run()`"]
+
+        - type: text
+          body: |
+            Публичный API пакета реэкспортируется из `docs_gen/__init__.py`:
+            `CmdArg`, `ContentItem`, `DocItem`, `DocsConfig`, `ProjectConfig`,
+            `generate_all`, `render_item`. Внутри пакетов используются только
+            относительные импорты (`from ..models import ...`).
+
+    # ═══════════════════════════════════════════
+    # 20. Модели данных — исходники
+    # ═══════════════════════════════════════════
+    - item: models
+      render: 20
+      file: MODELS.md
+      description: |
+        Pydantic-модели: валидация docs.yml происходит до начала генерации.
+        Ошибка в конфиге → ValidationError с указанием проблемного поля.
+      content:
+        - cmd: cat
+          args: src/docs_gen/models/base.py
+          title: CmdArg — аргумент команды
+        - type: text
+          body: |
+            Строка в YAML (`args: file.txt`) превращается в `CmdArg(value=...)`,
+            словарь `{flag: I, value: '...'}` — в оба поля. Свойство
+            `ContentItem.resolved_args` собирает плоский список `['-I', '...']`.
+
+        - cmd: cat
+          args: src/docs_gen/models/content.py
+          title: ContentItem — блок контента
+        - type: table
+          title: Правила валидации по типам
+          headers: ["type", "Обязательные поля", "Проверки"]
+          rows:
+            - ["command", "cmd", "cmd непустой"]
+            - ["table", "headers, rows", "headers непустой; длина каждой строки == числу колонок"]
+            - ["text", "body", "body задан"]
+            - ["alert", "body", "body задан; alert ∈ NOTE/TIP/IMPORTANT/WARNING/CAUTION (Literal)"]
+
+        - cmd: cat
+          args: src/docs_gen/models/project.py
+          title: Конфигурация проекта и оглавления
+        - type: text
+          body: |
+            `DocsConfig.load()` читает YAML через ruamel.yaml.
+            `ProjectConfig.sorted_items` сортирует документы по `render` —
+            это позволяет ссылаться в description на файлы, которые будут
+            созданы позже. `ReadmeConfig` управляет генерацией `docs/README.md`.
+
+    # ═══════════════════════════════════════════
+    # 30. Рендеринг — исходники
+    # ═══════════════════════════════════════════
+    - item: rendering
+      render: 30
+      file: RENDERING.md
+      description: |
+        Генерация Markdown: чистые функции фрагментов + оркестрация.
+        Команда и её вывод рендерятся двумя отдельными code-блоками.
+      content:
+        - cmd: cat
+          args: src/docs_gen/rendering/blocks.py
+          title: Фрагменты Markdown (таблица, алерт)
+        - type: text
+          body: |
+            Обе функции — чистые: принимают данные, возвращают строку,
+            никаких обращений к ФС или subprocess. Короткие строки таблицы
+            дополняются пустыми ячейками, длинные обрезаются по числу заголовков.
+
+        - cmd: cat
+          args: src/docs_gen/rendering/language.py
+          title: Автоопределение языка подсветки
+        - type: alert
+          alert: NOTE
+          body: |
+            Автоопределение срабатывает только когда lang остался дефолтным (bash)
+            И команда — cat. Явно заданный lang всегда побеждает.
+            Dockerfile* распознаётся по префиксу имени, а не расширению.
+
+        - cmd: cat
+          args: src/docs_gen/rendering/pipeline.py
+          title: Оркестрация генерации
+        - type: table
+          title: Поведение заголовков по типам
+          headers: ["type", "title задан", "title отсутствует"]
+          rows:
+            - ["command", "заголовок из title", "fallback: сама команда (shlex.join)"]
+            - ["table", "заголовок из title", "fallback: headers[0]; если и его нет — голая таблица"]
+            - ["text", "заголовок + тело", "только тело, без заголовка"]
+            - ["alert", "заголовок + цитата", "только цитата > [!KIND]"]
+
+    # ═══════════════════════════════════════════
+    # 40. Выполнение команд
+    # ═══════════════════════════════════════════
+    - item: execution
+      render: 40
+      file: EXECUTION.md
+      description: |
+        Изолированный слой запуска внешних команд.
+        Единственное место в пакете, где есть subprocess.
+      content:
+        - cmd: cat
+          args: src/docs_gen/execution.py
+          title: Реализация run()
+        - type: table
+          title: Гарантии и особенности
+          headers: ["Механизм", "Поведение"]
+          rows:
+            - ["Раскрытие ~", "os.path.expanduser для каждого аргумента"]
+            - ["Glob (* ? [)", "раскрывается относительно cwd проекта (root_dir), результаты сортируются для стабильности документации"]
+            - ["Нет совпадений glob", "исходный путь передаётся как есть → команда упадёт с понятной ошибкой, а не тихо проигнорируется"]
+            - ["Экранирование", "shlex.join корректно обрабатывает пробелы в именах файлов"]
+            - ["Таймаут", "60 секунд на команду"]
+            - ["Ошибка (rc != 0)", "RuntimeError с текстом stderr; pipeline ловит и пишет ОШИБКА ВЫПОЛНЕНИЯ КОМАНДЫ в блок вывода, генерация продолжается"]
+            - ["NBSP", "U+00A0 в выводе (например, из tree) заменяется на обычный пробел"]
+
+        - type: alert
+          alert: WARNING
+          title: shell=True
+          body: |
+            Команды выполняются через shell — конфиг docs.yml является доверенным кодом.
+            Не скармливайте генератору чужие docs.yml без ревью: это эквивалентно
+            запуску произвольных shell-команд.
+
+    # ═══════════════════════════════════════════
+    # 50. CLI и точка входа
+    # ═══════════════════════════════════════════
+    - item: cli
+      render: 50
+      file: CLI.md
+      description: |
+        Точка входа Typer и настройка логирования.
+      content:
+        - cmd: cat
+          args: src/docs_gen/cli.py
+          title: Реализация CLI
+        - type: text
+          body: |
+            Логгер настраивается на корень дерева `docs_gen` — все модули
+            (`docs_gen.rendering.pipeline` и т.д.) наследуют уровень и handler.
+            `-v` включает DEBUG, без флага — WARNING. `propagate=False` защищает
+            от дублей через root-логгер. Handler создаётся один раз (защита при
+            повторных вызовах и в тестах).
+
+        - cmd: cat
+          args: pyproject.toml
+          title: Метаданные пакета и зависимости
+
+    # ═══════════════════════════════════════════
+    # 60. Тесты
+    # ═══════════════════════════════════════════
+    - item: tests
+      render: 60
+      file: TESTS.md
+      description: |
+        Юнит-тесты моделей и рендеринга. Запуск: uv run pytest -q.
+      content:
+        - cmd: cat
+          args: test/test_config.py
+          title: Исходник тестов
+        - type: table
+          title: Что покрыто
+          headers: ["Группа", "Проверяет"]
+          rows:
+            - ["TestCmdArg", "парсинг flag-only, flag+value, plain string"]
+            - ["TestContentItem", "resolved_args для tree/cat, несколько файлов"]
+            - ["TestContentItemEdgeCases", "args строкой / списком строк / списком словарей / пустой"]
+            - ["TestDocsConfig", "загрузка YAML, порядок render"]
+            - ["TestDocItem", "сортировка sorted_items"]
+            - ["TestTildeExpansion", "раскрытие ~ в path"]
+            - ["test_render_item_format", "шапка path:, разделитель, ## title, bash-блок"]
+
+    # ═══════════════════════════════════════════
+    # 99. Дерево проекта
+    # ═══════════════════════════════════════════
+    - item: project_tree
+      render: 99
+      file: PROJECT_TREE.md
+      description: |
+        Актуальная структура репозитория docs-gen.
+      content:
+        - cmd: tree
+          args:
+            - flag: a
+            - flag: I
+              value: '.venv|.git|__pycache__|.pytest_cache'
+          title: Дерево файлов
+          lang: text
+        - type: text
+          body: |
+            Из листинга исключены служебные каталоги (.venv, .git, кэши).
+            Каталог `docs/` содержит результат работы этого же генератора.
