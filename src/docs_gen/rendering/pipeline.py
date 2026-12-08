@@ -88,7 +88,7 @@ def render_item(item: DocItem, cfg: ProjectConfig) -> str:
 
     header = (
         f"path: {cfg.path}/{cfg.docs}/{item.file}\n"
-        f"descripton:\n{item.description or ''}"
+        f"description:\n{item.description or ''}"
     )
 
     blocks: list[str] = []
